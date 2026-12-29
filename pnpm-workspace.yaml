@@ -1,0 +1,10 @@
+allowBuilds:
+  esbuild: true
+minimumReleaseAge: 4320
+minimumReleaseAgeExclude:
+  - 'remotion'
+  - '@remotion/*'
+  - 'ajv'
+  - 'ajv-keywords'
+  - 'fast-deep-equal'
+  - '@fontsource/*'

@@ -1,0 +1,140 @@
+/* V2.1 最终样式：暖白纸感、明净留白、纯色实心图形 */
+:root {
+  --paper: #fffaF0;
+  --sun: #fff5da;
+  --peach: #fff0e5;
+  --meadow: #f1f7e9;
+  --sky: #edf7fc;
+  --lavender: #f7f3fc;
+  --ink: #153e32;
+  --muted: #426054;
+  --data-green: #599559;
+  --data-orange: #d76a13;
+  --data-blue: #4681a4;
+  --data-lilac: #8d71b6;
+  --flower-yellow: #ffce55;
+  --flower-orange: #ffa56b;
+  --leaf: #a9c783;
+  --nav-h: 72px;
+  --font-display: 'DM Sans', 'Noto Sans SC', system-ui, sans-serif;
+  --font-serif: 'Noto Serif SC', 'Songti SC', serif;
+  --font-sans: 'Noto Sans SC', 'PingFang SC', sans-serif;
+}
+* { box-sizing: border-box; }
+/* 动效补充定稿：目录/品牌/重播/刷新/hash/前进后退一律瞬时定位，禁止 smooth scroll。 */
+html { scroll-behavior: auto; background: var(--paper); }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: hidden; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+img, svg { max-width: 100%; }
+h1, h2, h3, p { margin: 0; }
+
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip-link { position: fixed; left: 12px; top: -60px; z-index: 300; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--paper); text-decoration: none; font-size: 14px; }
+.skip-link:focus { top: 10px; }
+
+/* ---------- 固定导航 ---------- */
+.v21-nav {
+  position: fixed; left: 0; right: 0; top: 0; height: var(--nav-h); z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 76px; background: var(--paper);
+  touch-action: manipulation;
+}
+.v21-brand { text-decoration: none; font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: 0.10em; color: var(--ink); display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
+.v21-nav-actions { display: flex; align-items: center; gap: 24px; }
+.v21-pill {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 20px;
+  border-radius: 999px; border: none; background: transparent; color: var(--ink);
+  font-family: var(--font-sans); font-weight: 500; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer;
+  text-decoration: none; touch-action: manipulation;
+  transition: transform 100ms ease, background-color 100ms ease;
+}
+.v21-pill:active { transform: scale(0.96); transition: transform 100ms ease; }
+.v21-pill:hover { background: rgba(21, 62, 50, 0.06); }
+.v21-pill:focus-visible, .v21-ctrl-btn:focus-visible, .v21-hit:focus-visible, .v21-colhit:focus-visible, a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.v21-pill--primary { background: var(--ink); color: var(--paper); min-width: 140px; }
+.v21-pill--primary:hover { background: #1d4c3e; }
+
+/* ---------- 章节 ---------- */
+.v21-app { min-height: 100svh; }
+.v21-chapter { position: relative; width: 100%; scroll-margin-top: 0; overflow: hidden; }
+/* D/M/S 画板本身已在顶部预留导航高度（见各章标题 y 坐标），章节跳转一律对齐画板顶部 0，不再叠加 --nav-h。 */
+.v21-hit { outline: none; }
+.v21-hit:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
+.v21-colhit { position: absolute; border: none; background: transparent; padding: 0; margin: 0; cursor: pointer; border-radius: 6px; z-index: 2; }
+.v21-colhit:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+/* ---------- 目录 ---------- */
+.v21-toc-backdrop { position: fixed; inset: 0; z-index: 160; background: rgba(21, 62, 50, 0.18); animation: v21FadeIn 140ms ease-out both; }
+@keyframes v21FadeIn { from { opacity: 0; } to { opacity: 1; } }
+.v21-toc {
+  position: absolute; left: 0; top: 0; bottom: 0; width: min(360px, 88vw);
+  background: var(--paper); padding: 16px 20px 24px; overflow-y: auto;
+  box-shadow: 12px 0 40px rgba(60, 50, 30, 0.14); display: flex; flex-direction: column; gap: 2px;
+}
+.v21-toc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-family: var(--font-serif); font-weight: 600; font-size: 20px; color: var(--ink); }
+.v21-toc-item { display: flex; align-items: center; min-height: 48px; padding: 0 8px; border-radius: 12px; text-decoration: none; font-size: 17px; font-weight: 500; color: var(--ink); }
+.v21-toc-item:hover { background: rgba(21, 62, 50, 0.06); }
+.v21-toc-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(21, 62, 50, 0.10); }
+
+/* ---------- 播放器弹窗（7.2） ---------- */
+.v21-modal-backdrop { position: fixed; inset: 0; z-index: 200; background: rgba(24, 34, 28, 0.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.v21-modal {
+  width: min(1024px, 100%);
+  max-height: calc(100dvh - 32px);
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 0 32px 16px;
+  display: flex; flex-direction: column;
+  box-shadow: 0 24px 70px rgba(30, 30, 20, 0.28);
+  box-sizing: border-box;
+}
+.v21-modal-head { height: 44px; flex: 0 0 44px; display: flex; align-items: center; justify-content: flex-end; }
+.v21-modal-close { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; min-width: 44px; justify-content: center; border: none; background: transparent; color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; border-radius: 8px; padding: 0 8px; }
+.v21-modal-close:hover { background: rgba(21, 62, 50, 0.06); }
+.v21-player-stage { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; width: 100%; }
+.v21-player-box { width: 100%; aspect-ratio: 16 / 9; max-height: 100%; max-width: calc((100dvh - 32px - 44px - 56px - 24px) * 16 / 9); background: var(--paper); overflow: hidden; border-radius: 2px; margin: 0 auto; }
+.v21-controls { height: 56px; flex: 0 0 56px; margin-top: 8px; display: flex; align-items: center; gap: 10px; padding: 0 4px; }
+.v21-ctrl-btn { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; border: none; background: rgba(21, 62, 50, 0.07); color: var(--ink); font-size: 15px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.v21-ctrl-btn:hover { background: rgba(21, 62, 50, 0.13); }
+.v21-progress { flex: 1 1 auto; min-width: 60px; height: 6px; border-radius: 999px; appearance: none; -webkit-appearance: none; background: rgba(21, 62, 50, 0.18); cursor: pointer; }
+.v21-progress::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }
+.v21-progress::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 2px solid #fff; }
+.v21-time { font-family: var(--font-display); font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; font-feature-settings: 'tnum' 1; }
+.v21-chapter-select { height: 40px; min-width: 58px; border-radius: 10px; border: 1px solid rgba(21, 62, 50, 0.2); background: #fff; color: var(--ink); font-family: var(--font-display); font-size: 13px; padding: 0 6px; cursor: pointer; }
+
+/* ---------- 结尾操作 ---------- */
+.v21-fallback { min-height: 100svh; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; background: var(--paper); color: var(--ink); font-family: var(--font-sans); }
+
+/* ---------- 短屏（1280×720 / 1366×768 等高度 ≤780 的桌面） ---------- */
+@media (max-height: 780px) and (min-width: 1024px) {
+  :root { --nav-h: 60px; }
+  .v21-nav { padding: 0 68px; }
+}
+
+/* ---------- 平板 / 手机 ---------- */
+@media (max-width: 1023px) {
+  :root { --nav-h: 56px; }
+  .v21-nav { padding: 0 20px; }
+  .v21-nav-actions { gap: 8px; }
+  .v21-pill { padding: 0 14px; font-size: 14px; }
+  .v21-pill--primary { min-width: 0; }
+}
+@media (max-width: 359px) {
+  :root { --nav-h: 48px; }
+  .v21-nav { padding: 0 16px; }
+  .v21-brand { font-size: 14px; min-height: 40px; }
+  .v21-pill { padding: 0 10px; font-size: 13px; min-height: 40px; min-width: 40px; }
+  .v21-nav-actions { gap: 4px; }
+}
+@media (max-height: 480px) and (max-width: 1023px) {
+  .v21-modal-backdrop { padding: 8px; }
+  .v21-modal { max-height: calc(100dvh - 16px); padding: 0 12px 10px; }
+  .v21-modal-head { height: 40px; flex-basis: 40px; }
+  .v21-controls { height: 52px; flex-basis: 52px; }
+  .v21-player-box { max-width: calc((100dvh - 16px - 40px - 52px - 18px) * 16 / 9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-reduce-motion='system'] * { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+}
+html[data-reduce-motion='on'] *, html[data-reduce-motion='on'] *::before, html[data-reduce-motion='on'] *::after { animation: none !important; }

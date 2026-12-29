@@ -1,0 +1,31 @@
+{
+  "name": "the-mark-2026-public",
+  "private": true,
+  "version": "1.0.0",
+  "description": "THE MARK 2026 — 向阳而生｜2026 年度 Coding 交互报告与影片（公开展示版）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/test.mjs"
+  },
+  "dependencies": {
+    "@fontsource/dm-sans": "6.0.1",
+    "@fontsource/noto-sans-sc": "6.0.0",
+    "@fontsource/noto-serif-sc": "6.0.0",
+    "@remotion/cli": "4.0.551",
+    "@remotion/player": "4.0.551",
+    "react": "19.1.10",
+    "react-dom": "19.1.10",
+    "remotion": "4.0.551"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

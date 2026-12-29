@@ -1,0 +1,5 @@
+{
+  "film": "videos/the-mark-2026-v2.mp4",
+  "filmV2": "videos/the-mark-2026-v2.mp4",
+  "note": "正式成片文件名；网页仅在 filmV2 匹配时显示「下载影片」"
+}
