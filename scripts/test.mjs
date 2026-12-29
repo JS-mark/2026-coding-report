@@ -75,14 +75,28 @@ for (const [from, to, still, a, b] of ranges) {
 }
 check('十章首尾相接、转场 10 帧、结束于 1980', chainOk && cursor === 1980);
 
-// 11. 公开视频与清单
+// 11. 公开视频、V3 素材与 Pages 子目录路径
 const idx = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'videos', 'index.json'), 'utf8'));
-check('视频清单仅约定 V2 成片', idx.filmV2 === 'videos/the-mark-2026-v2.mp4');
-const mp4 = path.join(ROOT, 'public', 'videos', 'the-mark-2026-v2.mp4');
-check('公开影片存在且非空', fs.existsSync(mp4) && fs.statSync(mp4).size > 500000);
+check('视频清单约定 V3 正式成片并保留 V2', idx.film === 'videos/the-mark-2026-v3.mp4' && idx.filmV3 === 'videos/the-mark-2026-v3.mp4' && idx.filmV2 === 'videos/the-mark-2026-v2.mp4');
+const mp4V2 = path.join(ROOT, 'public', 'videos', 'the-mark-2026-v2.mp4');
+const mp4V3 = path.join(ROOT, 'public', 'videos', 'the-mark-2026-v3.mp4');
+check('旧 V2 公开影片保留且非空', fs.existsSync(mp4V2) && fs.statSync(mp4V2).size > 500000);
+check('V3 正式影片存在且非空', fs.existsSync(mp4V3) && fs.statSync(mp4V3).size > 500000);
+check('视频清单路径均位于 public/videos', [idx.film, idx.filmV2, idx.filmV3].every((p) => /^videos\/the-mark-2026-v[23]\.mp4$/.test(p) && fs.existsSync(path.join(ROOT, 'public', p))));
+const audioV3 = path.join(ROOT, 'public', 'audio', 'sunlit-pages-v3.m4a');
+check('V3 原创音轨存在且非空', fs.existsSync(audioV3) && fs.statSync(audioV3).size > 10000);
+const artNames = ['butterfly', 'calendar', 'chain', 'clock', 'cubes', 'folder', 'leafCluster', 'notebook', 'sprout', 'sunseal'];
+const artDir = path.join(ROOT, 'public', 'art', 'v3');
+check('V3 十种 SVG 素材齐全且路径正确', fs.existsSync(artDir) && fs.readdirSync(artDir).filter((f) => f.endsWith('.svg')).sort().join(',') === artNames.map((n) => `${n}.svg`).sort().join(',') && artNames.every((n) => fs.statSync(path.join(artDir, `${n}.svg`)).size > 0));
+const filmSrc = fs.readFileSync(path.join(ROOT, 'src', 'remotion', 'Film.tsx'), 'utf8');
+const playerSrc = fs.readFileSync(path.join(ROOT, 'src', 'web', 'PlayerModal.tsx'), 'utf8');
+const coverSrc = fs.readFileSync(path.join(ROOT, 'src', 'remotion', 'Cover.tsx'), 'utf8');
+check('Film 可选 craftAssetBase 传递至 SceneCraft/CraftLayer', /craftAssetBase\?: string/.test(filmSrc) && /<SceneCraft[\s\S]*?assetBase=\{craftAssetBase\}/.test(filmSrc) && /<CraftLayer[\s\S]*?assetBase=\{assetBase\}/.test(filmSrc));
+check('播放器使用 BASE_URL 作为 V3 SVG 前缀', /inputProps=\{\{[\s\S]*?audioSrc:[\s\S]*?craftAssetBase: import\.meta\.env\.BASE_URL[\s\S]*?\}\}/.test(playerSrc));
+check('独立封面纸艺层不在淡出终点', /<CraftLayer[^>]*frameOrProgress=\{30\}[^>]*duration=\{120\}/.test(coverSrc) || /<CraftLayer[^>]*frameOrProgress=\{120\}(?![^>]*duration=)[^>]*\/>/.test(coverSrc));
 
 // 12. 隐私边界：公开目录不得出现原始快照、私有配置、设计稿或备份
-const BANNED_FILES = ['report-data.json', '.npmrc', '.env', 'backup', 'design-v2', 'qa', 'out'];
+const BANNED_FILES = ['report-data.json', '.npmrc', '.env', 'backup', 'design-v2', 'design-v3', 'logs', 'qa', 'out'];
 for (const b of BANNED_FILES) check(`公开根目录无 ${b}`, !fs.existsSync(path.join(ROOT, b)));
 const gi = fs.existsSync(path.join(ROOT, '.gitignore')) ? fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8') : '';
 for (const b of ['node_modules/', 'dist/', '.npmrc', '.env']) check(`.gitignore 忽略 ${b}`, gi.includes(b));

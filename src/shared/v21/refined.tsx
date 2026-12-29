@@ -3,7 +3,7 @@ import { FONT } from '../tokens';
 import { fmtInt, pct1 } from '../derived';
 
 /**
- * V2.1 第 02、05 章重新定稿：
+ * V2.1 第 02、05 章纸艺组件：
  * - 02 个人与工作：两张柔软的比例纸片（D/F 横向宽度、M/S 纵向高度表达真实占比，白折页裁切在纸片内）。
  * - 05 活跃日：“生机格” 10×10 圆润点阵（100 格 = 百分比，82 格填实，第 83 格按实际小数从左侧裁切）。
  * 网页与影片共用同一组件；坐标以各自画板为准（D 1440×900、F 1920×1080、M 390×844、S 320×568）。
@@ -12,8 +12,6 @@ export type RefBp = 'D' | 'F' | 'M' | 'S';
 
 const INK2 = '#183F35';
 const PCT_TONE = '#315F51';
-const GRID_ON = '#75AC78';
-const GRID_OFF = '#DDE9D7';
 const PLATE = '#FAFDF5';
 const BADGE = '#E2EECF';
 
@@ -171,7 +169,8 @@ export const ScopePaperPieces: React.FC<ScopePaperPiecesProps> = ({ bp, personal
             <stop offset="1" stopColor="#FFFFFF" stopOpacity="0.08" />
           </linearGradient>
           <filter id={`${uid}shadow`} x="-0.2" y="-0.2" width="1.4" height="1.5">
-            <feDropShadow dx="0" dy="11" stdDeviation="16" floodColor="#B9926B" floodOpacity="0.12" />
+            <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#AA8054" floodOpacity="0.18" />
+            <feDropShadow dx="0" dy="10" stdDeviation="16" floodColor="#B9926B" floodOpacity="0.07" />
           </filter>
           {cards.map(({ r, key }) => (
             <clipPath id={`${uid}clip-${key}`} key={key}>
@@ -188,7 +187,10 @@ export const ScopePaperPieces: React.FC<ScopePaperPiecesProps> = ({ bp, personal
           const e2 = { cx: r.x + r.w * 1.05, cy: r.y + r.h * 0.95, rx: r.w * 0.22, ry: r.h * 0.69, rot: 38 };
           return (
             <g key={key} data-card={key} opacity={op} transform={`translate(${cx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`}>
+              {/* V3：比例纸片同形厚边 + 接触/宽影 + 顶边亮面，面积与比例不变 */}
+              <rect data-card-depth={key} x={r.x} y={r.y + (bp === 'M' ? 5 : bp === 'S' ? 3 : 8)} width={r.w} height={r.h} rx={g.r} fill={key === 'p' ? '#E6CFA5' : '#B5CABF'} opacity={key === 'p' ? 0.45 : 0.42} />
               <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={g.r} fill={fill} filter={`url(#${uid}shadow)`} />
+              <rect x={r.x + g.r * 0.5} y={r.y + 1} width={Math.max(0, r.w - g.r)} height={bp === 'D' || bp === 'F' ? 2 : 1} rx={1} fill="#FFFDF5" opacity={0.6} />
               <g clipPath={`url(#${uid}clip-${key})`}>
                 <ellipse cx={e1.cx} cy={e1.cy} rx={e1.rx} ry={e1.ry} transform={`rotate(${e1.rot} ${e1.cx} ${e1.cy})`} fill={`url(#${uid}fold)`} />
                 <ellipse cx={e2.cx} cy={e2.cy} rx={e2.rx} ry={e2.ry} transform={`rotate(${e2.rot} ${e2.cx} ${e2.cy})`} fill="#FFFFFF" opacity="0.21" />
@@ -305,8 +307,18 @@ export const ActiveGrid: React.FC<ActiveGridProps> = ({ bp, activeDays, elapsedD
     <div style={{ position: 'absolute', inset: 0 }} data-refined="active" data-bp={bp}>
       <svg width={g.w} height={g.h} viewBox={`0 0 ${g.w} ${g.h}`} style={{ position: 'absolute', left: 0, top: 0, display: 'block', maxWidth: 'none', overflow: 'visible' }} aria-hidden>
         <defs>
+          {/* V3：100 格共享垂直渐变（顶端 +8% 亮、底端 -8%），不使用逐格滤镜 */}
+          <linearGradient id={`${uid}cellOn`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#80B883" />
+            <stop offset="1" stopColor="#6BA16D" />
+          </linearGradient>
+          <linearGradient id={`${uid}cellOff`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#E4EEDE" />
+            <stop offset="1" stopColor="#D5E3CF" />
+          </linearGradient>
           <filter id={`${uid}shadow`} x="-0.2" y="-0.2" width="1.4" height="1.5">
-            <feDropShadow dx="0" dy="13" stdDeviation="18" floodColor="#738A6B" floodOpacity="0.1" />
+            <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#53735B" floodOpacity="0.15" />
+            <feDropShadow dx="0" dy="10" stdDeviation="16" floodColor="#738A6B" floodOpacity="0.07" />
           </filter>
           {full < 100 && part > 0.0001 ? (
             <clipPath id={partClipId}>
@@ -315,21 +327,27 @@ export const ActiveGrid: React.FC<ActiveGridProps> = ({ bp, activeDays, elapsedD
           ) : null}
         </defs>
         <g transform={`translate(${pcx} ${pcy}) scale(${s}) translate(${-pcx} ${-pcy})`} opacity={op}>
+          <rect data-plate-depth="active" x={px} y={py + (bp === 'M' ? 5 : bp === 'S' ? 3 : 8)} width={pw} height={ph} rx={pr} fill="#B5CABF" opacity={0.42} />
           <rect data-plate="active" x={px} y={py} width={pw} height={ph} rx={pr} fill={PLATE} filter={`url(#${uid}shadow)`} />
           {Array.from({ length: 100 }, (_, i) => {
             const x = gx + (i % 10) * step;
             const y = gy + Math.floor(i / 10) * step;
+            const d = bp === 'M' ? 1.2 : bp === 'S' ? 0.8 : 2;
             return (
               <React.Fragment key={i}>
-                <rect x={x} y={y} width={z} height={z} rx={radius} fill={GRID_OFF} />
-                {i < full ? <rect x={x} y={y} width={z} height={z} rx={radius} fill={GRID_ON} /> : null}
-                {i === full && part > 0.0001 ? <rect x={x} y={y} width={z * part} height={z} fill={GRID_ON} clipPath={`url(#${partClipId})`} /> : null}
+                {/* V3 压模纸粒：每颗细厚边，主体坐标与颜色分布严格保持 */}
+                <rect data-cell-depth={i} x={x} y={y + d} width={z} height={z} rx={radius} fill={i < full || (i === full && part > 0.0001) ? '#5F8A62' : '#B9C7B0'} opacity={0.5} />
+                <rect data-cell={i} x={x} y={y} width={z} height={z} rx={radius} fill={`url(#${uid}cellOff)`} />
+                {i < full ? <rect x={x} y={y} width={z} height={z} rx={radius} fill={`url(#${uid}cellOn)`} /> : null}
+                {i === full && part > 0.0001 ? <rect x={x} y={y} width={z * part} height={z} fill={`url(#${uid}cellOn)`} clipPath={`url(#${partClipId})`} /> : null}
               </React.Fragment>
             );
           })}
         </g>
-        {/* 连续天数淡绿纸签 */}
+        {/* 连续天数淡绿纸签：微厚度 + 顶边亮面 */}
+        <rect data-badge-depth="" x={g.badge[0]} y={g.badge[1] + (bp === 'M' ? 3 : bp === 'S' ? 2 : 4)} width={g.badge[2]} height={g.badge[3]} rx={g.badge[4]} fill="#B5CABF" opacity={0.42} />
         <rect x={g.badge[0]} y={g.badge[1]} width={g.badge[2]} height={g.badge[3]} rx={g.badge[4]} fill={BADGE} />
+        <rect x={g.badge[0] + g.badge[4] * 0.5} y={g.badge[1] + 1} width={g.badge[2] - g.badge[4]} height={1.5} rx={0.75} fill="#FFFDF5" opacity={0.55} />
       </svg>
       <div style={{ position: 'absolute', inset: 0, ...textStyle }}>
         <Txt x={g.head[0]} cy={g.head[1]} size={g.head[2]} weight={600} serif role="active-title">

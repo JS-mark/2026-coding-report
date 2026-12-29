@@ -3,7 +3,7 @@ import type { DisplayData } from '../data';
 
 /**
  * V2.2 纸页细节精修共享层：
- * 纸页细节层：章节书签、旁白纸签、辅助指标、叠页/图标与封面/封尾纸叶，动态数据来自展示投影。
+ * 提供 folio / ribbon / extra / hero / icon / petal。
  * D 1440×900、M 390×844、S 320×568；F 1920×1080 的 01–08 章与 D 共用层 translate(96,0) scale(1.2)，
  * 00/09 使用 hero() 的独立 F 精确坐标。所有新增指标由公开投影动态计算，不写死参考数值。
  * 根元素 pointer-events:none；SVG 装饰 aria-hidden，可见文字为真实 DOM 文本可访问可读。

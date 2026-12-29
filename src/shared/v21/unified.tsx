@@ -3,8 +3,8 @@ import { FONT, LABEL_NUM_STYLE } from '../tokens';
 import { fmtInt, pct1, pad2 } from '../derived';
 
 /**
- * 统一纸艺风格共享组件：
- * 章节画板（G）、渐变与投影（defs）、纸板（plate）、折页（fold）与柱图（barPlot）。
+ * V2.1 统一纸艺风格共享组件：
+ * 提供 G / defs / plate / fold / barPlot / body。
  * 六章 01 年度提交、03 月份、04 特别的一天、06 小时、07 个人项目、08 GitHub 贡献。
  * Web 与 Remotion 共用同一组件；F 使用 D 画板经 translate(96,0) scale(1.2) 绘制在 1920×1080 背景上。
  * 动态数据一律来自传入 props（display projection 派生），不写死参考数值。
@@ -233,11 +233,18 @@ const Defs: React.FC<{ uid: string; fold?: Plate5 }> = ({ uid, fold }) => (
       <stop stopColor="#DCCDEB" />
       <stop offset="1" stopColor="#AF9BC9" />
     </linearGradient>
+    <linearGradient id={`${uid}barShade`} x1="0" x2="1" y1="0" y2="1">
+      <stop stopColor="#FFFFFF" stopOpacity="0.2" />
+      <stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0" />
+      <stop offset="1" stopColor="#53735B" stopOpacity="0.14" />
+    </linearGradient>
     <filter id={`${uid}shadow`} x="-0.2" y="-0.2" width="1.4" height="1.5">
-      <feDropShadow dx="0" dy="13" stdDeviation="18" floodColor="#738A6B" floodOpacity="0.095" />
+      <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#53735B" floodOpacity="0.15" />
+      <feDropShadow dx="0" dy="10" stdDeviation="16" floodColor="#738A6B" floodOpacity="0.07" />
     </filter>
     <filter id={`${uid}warmshadow`} x="-0.2" y="-0.2" width="1.4" height="1.5">
-      <feDropShadow dx="0" dy="11" stdDeviation="16" floodColor="#B9926B" floodOpacity="0.12" />
+      <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#AA8054" floodOpacity="0.18" />
+      <feDropShadow dx="0" dy="10" stdDeviation="16" floodColor="#B9926B" floodOpacity="0.07" />
     </filter>
     {fold ? (
       <clipPath id={`${uid}paperFold`}>
@@ -247,9 +254,20 @@ const Defs: React.FC<{ uid: string; fold?: Plate5 }> = ({ uid, fold }) => (
   </defs>
 );
 
-const Plate: React.FC<{ uid: string; p: Plate5; fill: string; kind: string }> = ({ uid, p, fill, kind }) => (
-  <rect data-plate={kind} x={p[0]} y={p[1]} width={p[2]} height={p[3]} rx={p[4]} fill={fill} filter={`url(#${uid}shadow)`} />
-);
+/** V3 拟物纸板：同形厚边底层 + 紧接触影/宽影 + 顶部淡白内反光；数据与圆角不变。 */
+const Plate: React.FC<{ uid: string; p: Plate5; fill: string; kind: string; bp?: UniBp }> = ({ uid, p, fill, kind, bp = 'D' }) => {
+  const depth = bp === 'M' ? 5 : bp === 'S' ? 3 : 8;
+  const rim = bp === 'D' || bp === 'F' ? 2 : 1;
+  const tone = /total|peak|calendar/.test(kind) ? '#E6CFA5' : /projects/.test(kind) ? '#D9CEE8' : '#B5CABF';
+  const toneOp = /total|peak|calendar|projects/.test(kind) ? 0.45 : 0.42;
+  return (
+    <g data-plate-group={kind}>
+      <rect data-plate-depth={kind} x={p[0]} y={p[1] + depth} width={p[2]} height={p[3]} rx={p[4]} fill={tone} opacity={toneOp} />
+      <rect data-plate={kind} x={p[0]} y={p[1]} width={p[2]} height={p[3]} rx={p[4]} fill={fill} filter={`url(#${uid}${/total|peak|calendar/.test(kind) ? 'warmshadow' : 'shadow'})`} />
+      <rect data-plate-rim={kind} x={p[0] + p[4] * 0.5} y={p[1] + rim * 0.5} width={p[2] - p[4]} height={rim} rx={rim / 2} fill="#FFFDF5" opacity={0.6} />
+    </g>
+  );
+};
 
 /** 参考 fold()：纸片内弧形双色叠层，严格裁切在面板内。 */
 const Fold: React.FC<{ uid: string; p: Plate5 }> = ({ uid, p }) => {
@@ -285,7 +303,18 @@ const BarPlotSvg: React.FC<{
         if (hh <= 0.01) return null;
         const xx = x + (i + 0.5) * step - bw / 2;
         const fill = i === selected ? `url(#${uid}peach)` : kind === 'm' ? `url(#${uid}sage)` : `url(#${uid}aqua)`;
-        return <rect key={`b${i}`} data-bar={i} x={xx} y={base - hh} width={bw} height={hh} rx={Math.min(bw / 2, hh / 2)} fill={fill} />;
+        const rr = Math.min(bw / 2, hh / 2);
+        const capW = Math.min(2.5, bw * 0.25);
+        return (
+          <g key={`b${i}`} data-bar-group={i} data-selected={i === selected ? 'true' : 'false'} style={{ transition: 'transform 140ms ease-out', transform: i === selected ? 'translateY(-1px)' : 'translateY(0)' }}>
+            {/* V3 压模纸柱：右下微厚边、左上渐变亮面、圆帽反光；柱长/基线/命中层不变 */}
+            <rect x={xx + 1} y={base - hh + 2} width={bw} height={hh} rx={rr} fill={i === selected ? '#AA8054' : '#53735B'} opacity={0.13} />
+            <rect data-bar={i} x={xx} y={base - hh} width={bw} height={hh} rx={rr} fill={fill} />
+            <rect x={xx} y={base - hh} width={bw} height={hh} rx={rr} fill={`url(#${uid}barShade)`} />
+            {hh > capW * 2 ? <rect x={xx + bw * 0.22} y={base - hh + Math.min(3, rr * 0.5)} width={capW} height={Math.max(1, hh * 0.5)} rx={capW / 2} fill="#FFFDF5" opacity={i === selected ? 0.34 : 0.22} /> : null}
+            <rect x={xx + 1} y={base - Math.min(2, hh)} width={Math.max(0, bw - 2)} height={Math.min(2, hh)} rx={1} fill="#53735B" opacity={0.1} />
+          </g>
+        );
       })}
       {values.map((_, i) => {
         if (kind === 'h' && ![0, 6, 12, 18, 23].includes(i)) return null;
@@ -339,7 +368,7 @@ export const TotalCard: React.FC<TotalCardProps> = ({ bp, total, textT = 1, card
       <svg width={g.w} height={g.h} viewBox={`0 0 ${g.w} ${g.h}`} style={SVG_STYLE} aria-hidden>
         <Defs uid={uid} fold={a.card} />
         <g opacity={op} transform={`translate(${cx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`}>
-          <Plate uid={uid} p={a.card} fill={`url(#${uid}gold)`} kind="total" />
+          <Plate uid={uid} p={a.card} fill={`url(#${uid}gold)`} kind="total" bp={bp} />
           <Fold uid={uid} p={a.card} />
         </g>
       </svg>
@@ -389,7 +418,7 @@ export const MonthBoard: React.FC<MonthBoardProps> = ({ bp, monthly, total, sele
       <svg width={g.w} height={g.h} viewBox={`0 0 ${g.w} ${g.h}`} style={SVG_STYLE} aria-hidden>
         <Defs uid={uid} />
         <g opacity={0.86 + 0.14 * pT}>
-          <Plate uid={uid} p={a.p} fill="#FFFDF7" kind="month" />
+          <Plate uid={uid} p={a.p} fill="#FFFDF7" kind="month" bp={bp} />
         </g>
         <BarPlotSvg uid={uid} plot={a.plot} values={monthly} selected={sel} kind="m" grow={barGrow} labelOpacity={0.75 + 0.25 * tT} labelDy={(1 - tT) * 8} />
       </svg>
@@ -451,11 +480,11 @@ export const PeakBoard: React.FC<PeakBoardProps> = ({ bp, month, day, count, mon
       <svg width={g.w} height={g.h} viewBox={`0 0 ${g.w} ${g.h}`} style={SVG_STYLE} aria-hidden>
         <Defs uid={uid} fold={a.p} />
         <g opacity={cardOp} transform={`translate(${cx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`}>
-          <Plate uid={uid} p={a.p} fill={`url(#${uid}gold)`} kind="peak-card" />
+          <Plate uid={uid} p={a.p} fill={`url(#${uid}gold)`} kind="peak-card" bp={bp} />
           <Fold uid={uid} p={a.p} />
         </g>
         <g transform={`translate(0 ${(1 - kT) * 12})`} opacity={0.86 + 0.14 * kT}>
-          <Plate uid={uid} p={a.cal} fill="#FFFDF7" kind="calendar" />
+          <Plate uid={uid} p={a.cal} fill="#FFFDF7" kind="calendar" bp={bp} />
         </g>
       </svg>
       <div style={{ position: 'absolute', inset: 0, ...textGroupStyle(tT) }}>
@@ -505,7 +534,7 @@ export const HourBoard: React.FC<HourBoardProps> = ({ bp, hourly, selected, text
       <svg width={g.w} height={g.h} viewBox={`0 0 ${g.w} ${g.h}`} style={SVG_STYLE} aria-hidden>
         <Defs uid={uid} />
         <g opacity={0.86 + 0.14 * pT}>
-          <Plate uid={uid} p={a.p} fill="#FAFEFE" kind="hour" />
+          <Plate uid={uid} p={a.p} fill="#FAFEFE" kind="hour" bp={bp} />
         </g>
         <BarPlotSvg uid={uid} plot={a.plot} values={hourly} selected={sel} kind="h" grow={barGrow} labelOpacity={0.75 + 0.25 * tT} labelDy={(1 - tT) * 8} />
       </svg>
@@ -550,7 +579,7 @@ export const ProjectsBoard: React.FC<ProjectsBoardProps> = ({ bp, projects, text
       <svg width={g.w} height={g.h} viewBox={`0 0 ${g.w} ${g.h}`} style={SVG_STYLE} aria-hidden>
         <Defs uid={uid} />
         <g opacity={0.86 + 0.14 * pT}>
-          <Plate uid={uid} p={a.p} fill="#FDFBFE" kind="projects" />
+          <Plate uid={uid} p={a.p} fill="#FDFBFE" kind="projects" bp={bp} />
         </g>
         {rows.map((row, i) => {
           const y = a.row[i];
@@ -558,7 +587,15 @@ export const ProjectsBoard: React.FC<ProjectsBoardProps> = ({ bp, projects, text
           const len = ((a.barW * v) / maxV) * growAt(barGrow, i);
           if (len <= 0.01) return null;
           const by = y + (a.barDy ?? -a.barH / 2);
-          return <rect key={row[0]} data-bar={i} x={a.barX} y={by} width={len} height={a.barH} rx={a.barH / 2} fill={`url(#${uid}${PROJ_FILLS[i % PROJ_FILLS.length]})`} />;
+          const capW = Math.min(2.5, a.barH * 0.25);
+          return (
+            <g key={row[0]} data-bar-group={i}>
+              <rect x={a.barX + 1} y={by + 2} width={len} height={a.barH} rx={a.barH / 2} fill="#53735B" opacity={0.13} />
+              <rect data-bar={i} x={a.barX} y={by} width={len} height={a.barH} rx={a.barH / 2} fill={`url(#${uid}${PROJ_FILLS[i % PROJ_FILLS.length]})`} />
+              <rect x={a.barX} y={by} width={len} height={a.barH} rx={a.barH / 2} fill={`url(#${uid}barShade)`} />
+              {len > capW * 3 ? <rect x={a.barX + a.barH * 0.22} y={by + a.barH * 0.18} width={Math.max(capW, len * 0.5)} height={capW} rx={capW / 2} fill="#FFFDF5" opacity={0.22} /> : null}
+            </g>
+          );
         })}
       </svg>
       <div style={{ position: 'absolute', inset: 0, ...textGroupStyle(tT) }}>
@@ -609,7 +646,7 @@ export const GithubBoard: React.FC<GithubBoardProps> = ({ bp, total, rows, leftT
       <svg width={g.w} height={g.h} viewBox={`0 0 ${g.w} ${g.h}`} style={SVG_STYLE} aria-hidden>
         <Defs uid={uid} />
         <g opacity={0.86 + 0.14 * pT}>
-          <Plate uid={uid} p={a.p} fill="#FAFEFE" kind="github" />
+          <Plate uid={uid} p={a.p} fill="#FAFEFE" kind="github" bp={bp} />
         </g>
       </svg>
       <div style={{ position: 'absolute', inset: 0, ...textGroupStyle(lT) }}>

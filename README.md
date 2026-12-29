@@ -4,14 +4,14 @@
 
 - 在线预览：<https://js-mark.github.io/2026-coding-report/>
 - 网页：十章纵向滚动报告，含 12 个月份与 24 小时可交互读数、目录跳章、减少动效开关、弹窗播放器与影片下载。
-- 影片：与网页共用同一套 React 组件与展示数据；`public/videos/the-mark-2026-v2.mp4` 为正式成片（H.264 / yuv420p / bt709 / 无音轨）。
+- 影片：`public/videos/the-mark-2026-v3.mp4` 为 V3 正式成片（H.264 / yuv420p / bt709 / AAC 原创音乐）；旧 V2 成片继续保留。
 
 ## 本地运行
 
 ```bash
 pnpm install
 pnpm run dev        # http://127.0.0.1:5173/2026-coding-report/
-pnpm test           # 展示投影、指标等式、影片时间线与隐私边界自检
+pnpm test           # 展示投影、指标等式、V3 影片/素材路径与隐私边界自检
 pnpm run typecheck
 pnpm run build      # 输出 dist/（base: /2026-coding-report/）
 pnpm run preview    # 本地预览 dist：http://127.0.0.1:4173/2026-coding-report/

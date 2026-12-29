@@ -16,6 +16,9 @@ export interface BloomFlowerProps {
   /** 花心显现进度 0..1 */
   center?: number;
   className?: string;
+  /** V3 慢呼吸相位（秒）；网页/影片各自驱动 ±3px/±1.5° 轻浮 */
+  breath?: number;
+  reduced?: boolean;
   style?: React.CSSProperties;
   ariaLabel?: string;
 }
@@ -24,7 +27,8 @@ export interface BloomFlowerProps {
  * 正式纸艺花：五片独立饱满花瓣、一个半球花心、两片卷边绿叶（沿用 V2 纸艺素材几何）。
  * 未旋转时，花瓣尖端约在基准半径 0.54*size 处，画面中心略偏下放置使整朵花居中。
  */
-export const BloomFlower: React.FC<BloomFlowerProps> = ({ size, bloom = 1, petals, spreadDeg = 0, leaves = 1, center = 1, className, style, ariaLabel }) => {
+export const BloomFlower: React.FC<BloomFlowerProps> = ({ size, bloom = 1, petals, spreadDeg = 0, leaves = 1, center = 1, className, breath, reduced = false, style, ariaLabel }) => {
+  const bob = breath != null && !reduced ? `translateY(${Math.sin((breath * Math.PI * 2) / 5) * 3}px) rotate(${Math.sin((breath * Math.PI * 2) / 5 + 0.8) * 1.5}deg)` : undefined;
   const s = size / 2;
   const b = clamp01(bloom);
   const petalLen = s * 0.84;
@@ -46,8 +50,8 @@ export const BloomFlower: React.FC<BloomFlowerProps> = ({ size, bloom = 1, petal
       width={size}
       height={size}
       viewBox={`0 0 ${size} ${size}`}
-      className={className}
-      style={{ display: 'block', overflow: 'visible', ...style }}
+      className={`v3-bloom${bob ? ' v3-bloom--film' : ''}${className ? ` ${className}` : ''}`}
+      style={{ display: 'block', overflow: 'visible', transform: bob, ...style }}
       role={ariaLabel ? 'img' : undefined}
       aria-label={ariaLabel}
       aria-hidden={ariaLabel ? undefined : true}
@@ -93,7 +97,7 @@ export const BloomFlower: React.FC<BloomFlowerProps> = ({ size, bloom = 1, petal
               <path
                 d={`M 0 0 C ${-petalWid * 0.6} ${-petalLen * 0.22} ${-petalWid * 0.66} ${-petalLen * 0.7} ${-petalWid * 0.24 + petalLen * 0.03} ${-petalLen * 0.93} C ${petalWid * 0.3 + petalLen * 0.06} ${-petalLen * 1.06} ${petalWid * 0.58} ${-petalLen * 0.72} 0 0 Z`}
                 fill={f.deep}
-                opacity={0.14}
+                opacity={0.24}
                 transform={`translate(${petalLen * 0.05} ${petalLen * 0.06})`}
               />
               <path

@@ -7,6 +7,7 @@ import { COLORS } from '../shared/tokens';
 import { BloomFlower } from '../shared/bloom/BloomFlower';
 import { Block, TText } from '../shared/v21/blocks';
 import { EnrichedLayer } from '../shared/v21/enriched';
+import { CraftLayer } from '../shared/v3/CraftLayer';
 
 const RAW = displayJson as unknown as DisplayData;
 if (validateDisplay(RAW).length) throw new Error('展示数据投影校验失败');
@@ -37,6 +38,7 @@ export const Cover: React.FC = () => {
         <BloomFlower size={706} ariaLabel="一朵五瓣纸艺花" />
       </div>
       <EnrichedLayer bp="F" chapter="00" v={D} textT={1} leafT={1} iconT={1} />
+      <CraftLayer bp="F" chapter="00" frameOrProgress={30} duration={120} />
     </AbsoluteFill>
   );
 };

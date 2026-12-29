@@ -1,5 +1,6 @@
 {
-  "film": "videos/the-mark-2026-v2.mp4",
+  "film": "videos/the-mark-2026-v3.mp4",
   "filmV2": "videos/the-mark-2026-v2.mp4",
-  "note": "正式成片文件名；网页仅在 filmV2 匹配时显示「下载影片」"
+  "note": "V3 纸页晨光：film/filmV3 指向 V3；filmV2 保留供旧链接",
+  "filmV3": "videos/the-mark-2026-v3.mp4"
 }

@@ -20,7 +20,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({ onClose, autoPlay }) =
   const dialogRef = useRef<HTMLDivElement>(null);
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(autoPlay);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(false);
   const prevFocus = useRef<Element | null>(null);
 
   useEffect(() => {
@@ -104,6 +104,8 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({ onClose, autoPlay }) =
               autoPlay={autoPlay}
               loop={false}
               controls={false}
+              inputProps={{ audioSrc: `${import.meta.env.BASE_URL}audio/sunlit-pages-v3.m4a`, craftAssetBase: import.meta.env.BASE_URL }}
+              initiallyMuted={muted}
               clickToPlay={false}
               acknowledgeRemotionLicense
               errorFallback={() => <div style={{ padding: 24, color: COLORS.muted, fontSize: 14 }}>当前设备无法在页面内播放影片。</div>}
@@ -135,7 +137,20 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({ onClose, autoPlay }) =
               </option>
             ))}
           </select>
-          <button type="button" className="v21-ctrl-btn" onClick={() => setMuted((m) => !m)} aria-label={muted ? '取消静音' : '静音'} aria-pressed={muted}>
+          <button
+            type="button"
+            className="v21-ctrl-btn"
+            onClick={() => {
+              const p = playerRef.current;
+              if (!p) return;
+              const next = !p.isMuted();
+              if (next) p.mute();
+              else p.unmute();
+              setMuted(next);
+            }}
+            aria-label={muted ? '取消静音' : '静音'}
+            aria-pressed={muted}
+          >
             {muted ? '🔇' : '🔊'}
           </button>
           <button type="button" className="v21-ctrl-btn" onClick={fullscreen} aria-label="全屏">

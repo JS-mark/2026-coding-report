@@ -52,7 +52,6 @@ export const MonthlyCh: React.FC<MonthlyChProps> = ({ v, design, selected, onSel
             className="v21-colhit"
             aria-label={`${i + 1} 月 ${fmtInt(c)} 次提交`}
             aria-pressed={selected === i}
-            onMouseEnter={() => onSelect(i)}
             onFocus={() => onSelect(i)}
             onClick={() => onSelect(i)}
             style={{ left: i * slot, top: 0, width: slot, height: '100%' }}

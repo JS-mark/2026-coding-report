@@ -1,7 +1,7 @@
 /**
  * DisplayData — V2.1 公开展示投影。
  * 网页读取 public/display-data.json，影片打包内嵌 src/shared/display-data.json；
- * 二者为同一份公开展示投影（字段严格白名单），不含任何原始采集数据。
+ * 两份内容一致，字段严格白名单。
  */
 export interface DisplayData {
   year: number;

@@ -51,7 +51,7 @@ export const PaperPetal: React.FC<PaperPetalProps> = ({ cx, cy, len, wid, angle 
           <stop offset="1" stopColor={t.deep} />
         </radialGradient>
       </defs>
-      {shadow ? <path d={petalBody(len, w, skew)} fill={t.base} opacity={0.16} transform={`translate(${len * 0.07} ${len * 0.08})`} /> : null}
+      {shadow ? <path d={petalBody(len, w, skew)} fill={t.base} opacity={0.24} transform={`translate(${len * 0.07} ${len * 0.08})`} /> : null}
       <path d={petalBody(len, w, skew)} fill={`url(#${id})`} />
       <path d={petalBaseShade(len, w)} fill={t.deep} opacity={0.22} />
       {c > 0.02 ? <path d={petalCurl(len, w, skew)} fill={t.curl} opacity={0.62 * c} /> : null}

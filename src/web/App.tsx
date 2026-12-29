@@ -18,6 +18,7 @@ import { EpilogueCh } from './v21/EpilogueCh';
 import { PlayerModal } from './PlayerModal';
 import { RevealContext } from './v21/reveal';
 import { EnrichedWeb } from './v21/EnrichedWeb';
+import { CraftWeb } from './v21/CraftWeb';
 
 const NAV = [
   { id: 'ch-00', bg: COLORS.paper, label: '封面', toc: '封面' },
@@ -32,14 +33,14 @@ const NAV = [
   { id: 'ch-09', bg: COLORS.paper, label: '结尾', toc: '结尾' },
 ] as const;
 
-const V2_FILM_RE = /^videos\/the-mark-2026-v2\.mp4$/;
+const V3_FILM_RE = /^videos\/the-mark-2026-v3\.mp4$/;
 
 export const App: React.FC = () => {
   const state = useDisplayData();
   const { reduced, pref, setPref } = useReducedMotion();
   const design = useDesign();
   const [, setFontsReady] = useState(false);
-  const [, setCurrent] = useState('ch-00');
+  const [current, setCurrent] = useState('ch-00');
   const [tocOpen, setTocOpen] = useState(false);
   const [playerOpen, setPlayerOpen] = useState(false);
   const [downloadHref, setDownloadHref] = useState<string | null>(null);
@@ -54,14 +55,14 @@ export const App: React.FC = () => {
     ensureFontsReady().then(() => setFontsReady(true));
   }, []);
 
-  // 下载入口：仅当真实导出的 V2 MP4 已写入 public/videos 且清单匹配时才展示下载按钮
+  // 下载入口：仅当真实导出的 V3 MP4 已写入 public/videos 且清单匹配时才展示下载按钮
   useEffect(() => {
     let alive = true;
     fetch(`${import.meta.env.BASE_URL}videos/index.json`, { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : { filmV2: null }))
-      .then((j: { filmV2?: string | null }) => {
+      .then((r) => (r.ok ? r.json() : { filmV3: null }))
+      .then((j: { filmV3?: string | null }) => {
         if (!alive) return;
-        if (j.filmV2 && V2_FILM_RE.test(j.filmV2)) setDownloadHref(`${import.meta.env.BASE_URL}${j.filmV2}`);
+        if (j.filmV3 && V3_FILM_RE.test(j.filmV3)) setDownloadHref(`${import.meta.env.BASE_URL}${j.filmV3}`);
         else setDownloadHref(null);
       })
       .catch(() => alive && setDownloadHref(null));
@@ -70,22 +71,60 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // 章节跳转：目标为章节容器顶部；CSS 用 scroll-margin-top 预留 --nav-h，使内容不落在固定导航下面。
+  // 章节跳转：V3 使用可打断的原生 smooth scroll；reduced/hash/前进后退走 instant。
+  const scrollAnim = useRef<{ cancel: () => void } | null>(null);
+  useEffect(() => () => scrollAnim.current?.cancel(), []);
   const goTo = useCallback(
     (id: string, e?: React.MouseEvent) => {
       e?.preventDefault();
       setTocOpen(false);
       history.replaceState(null, '', `#${id}`);
       setCurrent(id);
-      setSkipId(id);
       writeStorage('themark2026.lastSection', id);
       const el = document.getElementById(id);
       if (!el) return;
-      // 动效补充定稿：目录/品牌/重播/刷新/前进后退一律瞬时定位，禁止跨多章 smooth scroll；
-      // 目标章节图表直接稳定显示（核心文字始终立即可读）。
-      el.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' });
+      scrollAnim.current?.cancel();
+      setSkipId(id);
+      const far = Math.abs(el.getBoundingClientRect().top) > window.innerHeight * 4;
+      if (reduced || far) {
+        setSkipId(id);
+        el.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' });
+        return;
+      }
+      // 相邻/短距跳章：单次 rAF 300–460ms ease-out，滚轮/触摸/按键立即打断；不劫持自然滚动。
+      const startY = window.scrollY;
+      const targetY = Math.max(0, startY + el.getBoundingClientRect().top);
+      const dist = targetY - startY;
+      if (Math.abs(dist) < 2) return;
+      const dur = Math.min(460, Math.max(300, Math.abs(dist) * 0.16));
+      const t0 = performance.now();
+      let raf = 0;
+      let done = false;
+      const finish = (jumped: boolean) => {
+        if (done) return;
+        done = true;
+        window.removeEventListener('wheel', interrupt);
+        window.removeEventListener('touchstart', interrupt);
+        window.removeEventListener('keydown', interrupt);
+        if (raf) cancelAnimationFrame(raf);
+        if (jumped) setSkipId(id);
+        scrollAnim.current = null;
+      };
+      const interrupt = () => finish(false);
+      const tick = (now: number) => {
+        if (done) return;
+        const t = Math.min(1, (now - t0) / dur);
+        window.scrollTo({ top: startY + dist * (1 - Math.pow(1 - t, 3)), behavior: 'instant' as ScrollBehavior });
+        if (t >= 1) finish(true);
+        else raf = requestAnimationFrame(tick);
+      };
+      window.addEventListener('wheel', interrupt, { passive: true });
+      window.addEventListener('touchstart', interrupt, { passive: true });
+      window.addEventListener('keydown', interrupt);
+      scrollAnim.current = { cancel: () => finish(false) };
+      raf = requestAnimationFrame(tick);
     },
-    [],
+    [reduced],
   );
 
   const replay = useCallback(() => {
@@ -114,8 +153,7 @@ export const App: React.FC = () => {
             const id = e.target.id;
             setCurrent(id);
             writeStorage('themark2026.lastSection', id);
-            setMonth(10);
-            setHour(19);
+            // V3：用户选择的月份/小时保留到显式重播，滚动切换章节不再重置
           }
         }
       },
@@ -140,6 +178,50 @@ export const App: React.FC = () => {
       });
     }
   }, [state.status]);
+
+  // V3 可见章视差：passive scroll + 单 rAF，只更新装饰层 CSS 变量与可见性，不触发整站 setState。
+  useEffect(() => {
+    if (state.status !== 'ready') return undefined;
+    const els = NAV.map((n) => document.getElementById(n.id)).filter((e): e is HTMLElement => !!e);
+    const maxDepth = design.bp === 'D' ? 18 : design.bp === 'M' ? 8 : 4;
+    NAV.forEach((_, i) => {
+      const el = els[i];
+      const next = NAV[i + 1];
+      if (el && next) el.style.setProperty('--v3-next-bg', next.bg);
+    });
+    if (reduced) {
+      els.forEach((el) => {
+        el.style.setProperty('--craft-depth', '0px');
+        el.dataset.craftActive = 'false';
+      });
+      return undefined;
+    }
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const mid = window.innerHeight * 0.5;
+      for (const el of els) {
+        const r = el.getBoundingClientRect();
+        const visible = r.bottom > -window.innerHeight && r.top < window.innerHeight * 2;
+        el.dataset.craftActive = String(visible);
+        if (!visible) continue;
+        const center = r.top + r.height / 2;
+        const depth = Math.max(-maxDepth, Math.min(maxDepth, ((mid - center) / window.innerHeight) * maxDepth));
+        el.style.setProperty('--craft-depth', `${depth.toFixed(2)}px`);
+      }
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [state.status, design.bp, reduced]);
 
   useEffect(() => {
     if (!tocOpen) return undefined;
@@ -212,6 +294,15 @@ export const App: React.FC = () => {
             播放影片
           </button>
         </div>
+        {design.bp === 'D' && design.vw >= 1024 ? (
+          <ol className="v3-nav-dots" aria-label="章节进度">
+            {NAV.map((n, i) => (
+              <li key={n.id} className={current === n.id ? 'is-current' : ''} aria-current={current === n.id ? 'step' : undefined}>
+                <span className="sr-only">{`${i + 1}. ${n.toc}`}</span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
       </header>
 
       {tocOpen ? (
@@ -243,51 +334,61 @@ export const App: React.FC = () => {
           <HeroCh v={v} design={design} />
         
           <EnrichedWeb chapter="00" v={v} design={design} />
+          <CraftWeb chapter="00" design={design} />
         </ChapterFrame>
         <ChapterFrame id="ch-01" label={nav('ch-01').label} bg={nav('ch-01').bg} design={design}>
           <TotalCh v={v} design={design} />
         
           <EnrichedWeb chapter="01" v={v} design={design} />
+          <CraftWeb chapter="01" design={design} />
         </ChapterFrame>
         <ChapterFrame id="ch-02" label={nav('ch-02').label} bg={nav('ch-02').bg} design={design}>
           <ScopeCh v={v} design={design} />
         
           <EnrichedWeb chapter="02" v={v} design={design} />
+          <CraftWeb chapter="02" design={design} />
         </ChapterFrame>
         <ChapterFrame id="ch-03" label={nav('ch-03').label} bg={nav('ch-03').bg} design={design}>
           <MonthlyCh v={v} design={design} selected={month} onSelect={setMonth} />
         
           <EnrichedWeb chapter="03" v={v} design={design} selectedMonth={month} selectedHour={hour} />
+          <CraftWeb chapter="03" design={design} />
         </ChapterFrame>
         <ChapterFrame id="ch-04" label={nav('ch-04').label} bg={nav('ch-04').bg} design={design}>
           <PeakCh v={v} design={design} />
         
           <EnrichedWeb chapter="04" v={v} design={design} />
+          <CraftWeb chapter="04" design={design} />
         </ChapterFrame>
         <ChapterFrame id="ch-05" label={nav('ch-05').label} bg={nav('ch-05').bg} design={design}>
           <DaysCh v={v} design={design} />
         
           <EnrichedWeb chapter="05" v={v} design={design} />
+          <CraftWeb chapter="05" design={design} />
         </ChapterFrame>
         <ChapterFrame id="ch-06" label={nav('ch-06').label} bg={nav('ch-06').bg} design={design}>
           <HoursCh v={v} design={design} selected={hour} onSelect={setHour} />
         
           <EnrichedWeb chapter="06" v={v} design={design} selectedMonth={month} selectedHour={hour} />
+          <CraftWeb chapter="06" design={design} />
         </ChapterFrame>
         <ChapterFrame id="ch-07" label={nav('ch-07').label} bg={nav('ch-07').bg} design={design}>
           <ProjectsCh v={v} design={design} />
         
           <EnrichedWeb chapter="07" v={v} design={design} />
+          <CraftWeb chapter="07" design={design} />
         </ChapterFrame>
         <ChapterFrame id="ch-08" label={nav('ch-08').label} bg={nav('ch-08').bg} design={design}>
           <GitHubCh v={v} design={design} />
         
           <EnrichedWeb chapter="08" v={v} design={design} />
+          <CraftWeb chapter="08" design={design} />
         </ChapterFrame>
         <ChapterFrame id="ch-09" label={nav('ch-09').label} bg={nav('ch-09').bg} design={design}>
           <EpilogueCh v={v} design={design} onReplay={replay} onPlay={() => setPlayerOpen(true)} downloadHref={downloadHref} />
         
           <EnrichedWeb chapter="09" v={v} design={design} />
+          <CraftWeb chapter="09" design={design} />
         </ChapterFrame>
       </main>
       </RevealContext.Provider>

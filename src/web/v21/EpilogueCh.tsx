@@ -86,7 +86,7 @@ export const EpilogueCh: React.FC<EpilogueChProps> = ({ v, design, onReplay, onP
           重新观看
         </button>
         {downloadHref ? (
-          <a href={downloadHref} download="the-mark-2026-v2.mp4" style={{ ...btnStyle, background: 'transparent', color: COLORS.ink, border: '1px solid rgba(21,62,50,0.28)' }}>
+          <a href={downloadHref} download="the-mark-2026-v3.mp4" style={{ ...btnStyle, background: 'transparent', color: COLORS.ink, border: '1px solid rgba(21,62,50,0.28)' }}>
             下载影片
           </a>
         ) : null}

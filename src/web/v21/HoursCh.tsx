@@ -56,11 +56,14 @@ export const HoursCh: React.FC<HoursChProps> = ({ v, design, selected, onSelect 
         aria-valuetext={`${pad2(selected)}:00 ${v.local.hourly[selected]} 次提交`}
         onKeyDown={onKey}
         onPointerDown={(e) => {
-          e.preventDefault();
-          onPointer(e);
+          // V3：触摸保留自然滚动与 tap click；仅鼠标按下定位，不 preventDefault 触摸
+          if (e.pointerType === 'mouse') {
+            e.preventDefault();
+            onPointer(e);
+          }
         }}
         onPointerMove={(e) => {
-          if (e.buttons === 1) onPointer(e);
+          if (e.pointerType === 'mouse' && e.buttons === 1) onPointer(e);
         }}
         style={{ position: 'absolute', left: plotX, top: hitTop, width: plotW, height: hitBottom - hitTop, cursor: 'pointer', touchAction: 'pan-y', borderRadius: 12 }}
         className="v21-hit"
@@ -73,7 +76,6 @@ export const HoursCh: React.FC<HoursChProps> = ({ v, design, selected, onSelect 
             className="v21-colhit"
             aria-label={`${pad2(h)}:00 ${fmtInt(c)} 次提交`}
             aria-pressed={selected === h}
-            onMouseEnter={() => onSelect(h)}
             onClick={() => onSelect(h)}
             style={{ left: h * slot, top: 0, width: slot, height: '100%' }}
           />

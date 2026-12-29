@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Audio, staticFile, useCurrentFrame } from 'remotion';
 import displayJson from '../shared/display-data.json';
 import { validateDisplay, type DisplayData } from '../shared/data';
 import { viewOf } from '../shared/derived';
@@ -10,6 +10,7 @@ import { Block, TText } from '../shared/v21/blocks';
 import { ACTIVE_BG, SCOPE_BG, ActiveGrid, ScopePaperPieces } from '../shared/v21/refined';
 import { GithubBoard, HourBoard, MonthBoard, PeakBoard, ProjectsBoard, TotalCard, UNIFIED_BG } from '../shared/v21/unified';
 import { EnrichedLayer } from '../shared/v21/enriched';
+import { CraftLayer } from '../shared/v3/CraftLayer';
 
 const RAW = displayJson as unknown as DisplayData;
 const ERR = validateDisplay(RAW);
@@ -53,6 +54,13 @@ const Backdrop: React.FC<{ cur: string; next?: string; t?: number }> = ({ cur, n
     {next ? <div aria-hidden style={{ position: 'absolute', inset: 0, background: next, opacity: t }} /> : null}
     <div aria-hidden style={{ position: 'absolute', inset: 0, background: cur, opacity: 1 - t }} />
   </>
+);
+
+/** V3 章装饰：与场景同一 outP 退场，转场不露出下一章贴纸。 */
+const SceneCraft: React.FC<{ ch: string; r: number; duration: number; outP: number; assetBase?: string }> = ({ ch, r, duration, outP, assetBase }) => (
+  <div style={{ position: 'absolute', inset: 0, opacity: outP }} aria-hidden>
+    <CraftLayer bp="F" chapter={ch} frameOrProgress={r} duration={duration} assetBase={assetBase} />
+  </div>
 );
 
 /* ============ 00 封面 [0,120) r=frame ============ */
@@ -102,7 +110,7 @@ const CoverScene: React.FC<{ r: number }> = ({ r }) => {
           </Block>
         </div>
         <div style={{ position: 'absolute', left: 1010, top: 182, width: 706, height: 716, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <BloomFlower size={706} bloom={1} petals={petals} spreadDeg={spread} leaves={clamp01(rp(r, 0, 22))} center={clamp01(rp(r, 0, 22))} style={{ transform: `scale(${scale})` }} />
+          <BloomFlower size={706} bloom={1} petals={petals} spreadDeg={spread} leaves={clamp01(rp(r, 0, 22))} center={clamp01(rp(r, 0, 22))} breath={r / 30} style={{ transform: `scale(${scale})` }} />
         </div>
         <EnrichedLayer bp="F" chapter="00" v={D} textT={rp(r, 0, 10)} leafT={rp(r, 0, 16)} iconT={rp(r, 0, 30)} />
       </div>
@@ -290,7 +298,7 @@ const EpilogueScene: React.FC<{ r: number }> = ({ r }) => {
         }}
       />
       <div style={{ position: 'absolute', left: 776, top: 120, width: 368, height: 376, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <BloomFlower size={368} bloom={1} petals={petals} spreadDeg={spread} leaves={clamp01(rp(r, 0, 22))} center={clamp01(rp(r, 0, 22))} style={{ transform: `scale(${scale})` }} />
+        <BloomFlower size={368} bloom={1} petals={petals} spreadDeg={spread} leaves={clamp01(rp(r, 0, 22))} center={clamp01(rp(r, 0, 22))} breath={r / 30} style={{ transform: `scale(${scale})` }} />
       </div>
       <div style={{ position: 'absolute', inset: 0, ...t }}>
         <Block x={350} y={570} w={1220} h={104} align="center">
@@ -333,13 +341,15 @@ function mix(a: string, b: string, t: number): string {
   return `#${[c((pa >> 16) & 255, (pb >> 16) & 255), c((pa >> 8) & 255, (pb >> 8) & 255), c(pa & 255, pb & 255)].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
-export const Film: React.FC = () => {
+export const Film: React.FC<{ audioSrc?: string; craftAssetBase?: string }> = ({ audioSrc, craftAssetBase }) => {
   const frame = useCurrentFrame();
   const ch = chapterAt(frame);
   const SceneComp = SCENES[ch.id] ?? CoverScene;
   return (
     <AbsoluteFill style={{ background: COLORS.paper }}>
+      <Audio src={audioSrc ?? staticFile('audio/sunlit-pages-v3.m4a')} />
       <SceneComp r={frame - ch.from} />
+      <SceneCraft ch={ch.id} r={frame - ch.from} duration={ch.to - ch.from} outP={1 - rp(frame - ch.from, ch.to - ch.from - 10, ch.to - ch.from - 5, IO)} assetBase={craftAssetBase} />
     </AbsoluteFill>
   );
 };
